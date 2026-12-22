@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - "v*"
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -37,13 +38,16 @@ jobs:
       - name: Install uv and setup the python version
         uses: astral-sh/setup-uv@v7
 
-      - name: build & publish
+      - name: build
         run: |
           git submodule update --init --recursive
           cd ./capstone && git apply ../python-rename.patch && cd ..
           
           uv run --with cibuildwheel==3.3.1 cibuildwheel --output-dir dist ./capstone/bindings/python
-          uv tool run twine upload --skip-existing dist/*.whl
+
+      - name: publish
+        if: github.event_name != 'pull_request'
+        run: uv tool run twine upload --skip-existing dist/*.whl
 
   sdist:
     name: Build source distribution
@@ -70,10 +74,13 @@ jobs:
       - name: Install uv and setup the python version
         uses: astral-sh/setup-uv@v7
 
-      - name: build & publish
+      - name: build
         run: |
           git submodule update --init --recursive
           cd ./capstone && git apply ../python-rename.patch && cd ..
           
           uv build --out-dir dist --sdist ./capstone/bindings/python
-          uv publish
+
+      - name: publish
+        if: github.event_name != 'pull_request'
+        run: uv publish
